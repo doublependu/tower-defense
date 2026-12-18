@@ -115,7 +115,8 @@ export class Stage {
     for (const fn of this.listeners) fn(dt);
     this.world.update(dt, this.time);
     const cam = this.world.camera;
-    if (this.world.rig) outlineUniforms.uWorldPerPx.value = this.world.rig.worldPerPx() / Math.max(1, this.world.rig.dist) / (this.pixelRatio || 1);
+    // world units per CSS pixel at distance 1, so outlines stay at least uMinPx wide however far the camera is
+    if (cam.isPerspectiveCamera) outlineUniforms.uWorldPerPx.value = (2 * Math.tan((cam.fov * Math.PI) / 360)) / this.height;
     const t1 = performance.now();
     if (this.world.post && this.tier.post) this.world.post.render();
     else this.renderer.render(this.world.scene, cam);

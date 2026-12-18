@@ -21,11 +21,60 @@ export function getToonRamp() {
 
 const cache = new Map();
 
+// Low: the toon light worked out per vertex rather than per pixel (the same lights and the same four steps, blended across each face).
+// A weak GPU spends most of its frame lighting pixels; this is most of what Low saves (in SwiftShader, about 6× less per frame).
+let vertexLit = false;
+const toonRefs = [];
+const VL_VERT = `
+  {
+    vec3 vlN = normalize(transformedNormal);
+    vec3 vlIrr = getAmbientLightIrradiance(ambientLightColor);
+    #if NUM_HEMI_LIGHTS > 0
+    for (int i = 0; i < NUM_HEMI_LIGHTS; i++) vlIrr += getHemisphereLightIrradiance(hemisphereLights[i], vlN);
+    #endif
+    #if NUM_DIR_LIGHTS > 0
+    for (int i = 0; i < NUM_DIR_LIGHTS; i++) {
+      float d = dot(vlN, directionalLights[i].direction) * 0.5 + 0.5;
+      float g = d < 0.25 ? ${(90 / 255).toFixed(4)} : d < 0.5 ? ${(150 / 255).toFixed(4)} : d < 0.75 ? ${(205 / 255).toFixed(4)} : 1.0;
+      vlIrr += g * directionalLights[i].color;
+    }
+    #endif
+    vLit = vlIrr;
+  }`;
+
+/** Sets per-vertex toon light (Low) or per-pixel (the rest), on every toon material made so far and from now on */
+export function setVertexLit(on) {
+  if (vertexLit === on) return;
+  vertexLit = on;
+  for (let i = toonRefs.length - 1; i >= 0; i--) {
+    const m = toonRefs[i].deref();
+    if (m) m.needsUpdate = true;
+    else toonRefs.splice(i, 1);
+  }
+}
+
+function litPatch(m) {
+  m.onBeforeCompile = (shader) => {
+    if (!vertexLit) return;
+    shader.vertexShader = shader.vertexShader
+      .replace('#include <common>', '#include <common>\n#include <lights_pars_begin>\nvarying vec3 vLit;')
+      .replace('#include <normal_vertex>', '#include <normal_vertex>' + VL_VERT);
+    shader.fragmentShader = shader.fragmentShader
+      .replace('#include <common>', '#include <common>\nvarying vec3 vLit;')
+      .replace('#include <lights_fragment_begin>', 'reflectedLight.directDiffuse = vLit * BRDF_Lambert(diffuseColor.rgb);')
+      .replace('#include <lights_fragment_maps>', '')
+      .replace('#include <lights_fragment_end>', '');
+  };
+  m.customProgramCacheKey = () => (vertexLit ? 'vlit' : 'plit');
+  toonRefs.push(new WeakRef(m));
+  return m;
+}
+
 /** A toon material that takes its colours from the geometry (vertex colours), shared by everything built with render/kit.js */
 export function toonVC(key = 'vc', params = {}) {
   let m = cache.get(key);
   if (!m) {
-    m = new MeshToonMaterial({ gradientMap: getToonRamp(), vertexColors: true, ...params });
+    m = litPatch(new MeshToonMaterial({ gradientMap: getToonRamp(), vertexColors: true, ...params }));
     cache.set(key, m);
   }
   return m;
@@ -33,7 +82,7 @@ export function toonVC(key = 'vc', params = {}) {
 
 /** A plain toon material of one colour */
 export function toon(color, params = {}) {
-  return new MeshToonMaterial({ color: new Color(color), gradientMap: getToonRamp(), ...params });
+  return litPatch(new MeshToonMaterial({ color: new Color(color), gradientMap: getToonRamp(), ...params }));
 }
 
 export const OUTLINE_COLOR = new Color('#1c2440');
@@ -91,18 +140,25 @@ export function glow(color, opacity = 1) {
  * Wind on a material's vertices: `aSway` (0 at the root, 1 at the tip) says how much each vertex moves. For trees, grass and banners.
  */
 export function windPatch(material, key, sway = 'aSway', amount = 0.15) {
-  material.onBeforeCompile = (shader) => {
+  // after any patch already on it (the Low light)
+  const prev = material.onBeforeCompile, prevKey = material.customProgramCacheKey;
+  material.onBeforeCompile = (shader, renderer) => {
+    prev.call(material, shader, renderer);
     shader.uniforms.uTime = globalUniforms.uTime;
     shader.uniforms.uWind = globalUniforms.uWind;
     shader.vertexShader = `uniform float uTime;\nuniform float uWind;\nattribute float ${sway};\n` + shader.vertexShader.replace(
       '#include <begin_vertex>',
       `#include <begin_vertex>
+       #ifdef USE_INSTANCING
+       vec4 wpos = modelMatrix * instanceMatrix * vec4(transformed, 1.0);
+       #else
        vec4 wpos = modelMatrix * vec4(transformed, 1.0);
+       #endif
        float w = sin(uTime * 1.7 + wpos.x * 0.35 + wpos.z * 0.21) + 0.5 * sin(uTime * 2.9 + wpos.x * 0.8);
        transformed.x += w * ${sway} * ${amount.toFixed(3)} * (0.6 + uWind);
        transformed.z += w * ${sway} * ${(amount * 0.6).toFixed(3)} * (0.6 + uWind);`
     );
   };
-  material.customProgramCacheKey = () => `wind:${key}`;
+  material.customProgramCacheKey = () => `wind:${key}:${prevKey.call(material)}`;
   return material;
 }

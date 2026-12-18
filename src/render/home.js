@@ -140,7 +140,7 @@ export class HomeWorld {
     const want = new Vector3(target.x + Math.sin(yaw) * Math.cos(pitch) * dist, target.y + Math.sin(pitch) * dist, target.z + Math.cos(yaw) * Math.cos(pitch) * dist);
     // in the hall, the hero sits in the half of the screen the panel leaves free
     if (hall && !portrait) { want.x += 2.4; target.x += 2.4; }
-    if (hall && portrait) { want.y += 1.6; target.y += 1.6; }
+    if (hall && portrait) { want.y -= 1.4; target.y -= 1.4; }
     const k = this.snapNext ? 1 : 1 - Math.exp(-dt * 3);
     this.snapNext = false;
     this.camPos ??= want.clone();

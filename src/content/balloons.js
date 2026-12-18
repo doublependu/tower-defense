@@ -35,11 +35,11 @@ export const BALLOONS = {
     blurb: 'Stitched together. If nothing hits it for 2 s it starts mending, 1 HP a second.'
   },
   basket: {
-    name: 'Basket', hp: 120, speed: 2.0, leak: 40, bounty: 25, r: 1.25, fly: 3.0, color: '#ff8a3d', giant: true, children: [['rubber', 6]],
+    name: 'Basket', hp: 120, speed: 1.7, leak: 32, bounty: 25, r: 1.25, fly: 3.0, color: '#ff8a3d', giant: true, children: [['rubber', 6]],
     blurb: 'A giant hot-air balloon. Six Rubbers ride in its basket.'
   },
   zeppelin: {
-    name: 'Zeppelin', hp: 600, speed: 1.6, leak: 150, bounty: 60, r: 1.9, fly: 3.4, color: '#e94f64', giant: true,
+    name: 'Zeppelin', hp: 380, speed: 1.4, leak: 120, bounty: 60, r: 1.9, fly: 3.4, color: '#e94f64', giant: true,
     drops: [['bunch', 3]], children: [['rubber', 3], ['foil', 3], ['frost', 2], ['patch', 2]],
     blurb: 'A striped airship. It drops Bunches as it loses HP, and ten balloons spill out when it pops.'
   },

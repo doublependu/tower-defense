@@ -9,16 +9,18 @@ export function makeSky(palette) {
   const mat = new ShaderMaterial({
     side: BackSide, depthWrite: false, fog: false,
     uniforms: { uTop: { value: new Color(palette.skyTop) }, uBottom: { value: new Color(palette.skyBottom) }, uHorizon: { value: new Color(palette.fog) } },
-    vertexShader: 'varying vec3 vP; void main() { vP = normalize(position); gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
-    fragmentShader: `uniform vec3 uTop; uniform vec3 uBottom; uniform vec3 uHorizon; varying vec3 vP;
+    // the gradient worked out per vertex (24 rings are smooth enough for a sky), so a pixel of sky costs next to nothing
+    vertexShader: `uniform vec3 uTop; uniform vec3 uBottom; uniform vec3 uHorizon; varying vec3 vC;
       void main() {
-        float h = vP.y;
-        vec3 c = h > 0.0 ? mix(uHorizon, uTop, pow(h, 0.6)) : mix(uHorizon, uBottom, pow(-h, 0.5));
-        gl_FragColor = vec4(c, 1.0);
-      }`
+        float h = normalize(position).y;
+        vC = h > 0.0 ? mix(uHorizon, uTop, pow(h, 0.6)) : mix(uHorizon, uBottom, pow(-h, 0.5));
+        gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+      }`,
+    fragmentShader: 'varying vec3 vC; void main() { gl_FragColor = vec4(vC, 1.0); }'
   });
-  const dome = new Mesh(new SphereGeometry(300, 24, 12), mat);
-  dome.renderOrder = -10;
+  const dome = new Mesh(new SphereGeometry(300, 24, 24), mat);
+  // drawn after the island and everything else that's solid, so only the pixels they leave are filled
+  dome.renderOrder = 10;
   dome.frustumCulled = false;
   return dome;
 }
@@ -38,10 +40,10 @@ export class Clouds {
     let k = 0;
     for (let i = 0; i < count; i++) {
       const below = i < count * 0.7;
-      const cx = (r() - 0.5) * spread * (below ? 1.6 : 1.2), cz = (r() - 0.5) * spread * (below ? 1.2 : 0.9);
+      const cx = (r() - 0.5) * spread * (below ? 1.6 : 2.2), cz = (r() - 0.5) * spread * (below ? 1.2 : 1.8);
       const cy = below ? y - r() * 4 : 14 + r() * 10;
       const size = below ? 5 + r() * 6 : 2.5 + r() * 2.5;
-      if (!below && Math.abs(cx) < 34 && Math.abs(cz) < 22) continue;
+      if (!below && Math.abs(cx) < 70 && Math.abs(cz) < 50) continue; // high clouds only far out, never between the camera and the map
       for (let j = 0; j < 5 && k < puffs; j++, k++) {
         const ox = (r() - 0.5) * size * 2.2, oz = (r() - 0.5) * size, oy = r() * size * 0.3;
         const sc = size * (0.5 + r() * 0.6);

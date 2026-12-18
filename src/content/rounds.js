@@ -41,8 +41,8 @@ export const BASE_ROUNDS = [
   /* 30 */ ['zeppelin 3 6', 'basket 4 4 @3'],
   /* 31 */ ['patch 60 .2', 'foil 50 .25 @3', 'zeppelin 1 0 @15'],
   /* 32 */ ['basket 10 1.8', 'mist 50 .2 @4'],
-  /* 33 */ ['zeppelin 4 5', 'frost 50 .2 @3', 'foil 50 .2 @8'],
-  /* 34 */ ['zeppelin 6 4', 'basket 8 2 @2', 'patch 60 .2 @6']
+  /* 33 */ ['zeppelin 3 6', 'frost 50 .2 @3', 'foil 50 .2 @8'],
+  /* 34 */ ['zeppelin 4 5', 'basket 6 2.5 @2', 'patch 60 .2 @6']
 ];
 
 /** Which base rounds Easy plays, in order (its 15th is the boss) */
@@ -83,7 +83,8 @@ export function roundOf(map, n, difficulty) {
   const d = DIFFICULTIES[difficulty];
   const flavour = map.flavour ?? {};
   const exclude = new Set([...(flavour.exclude ?? []), ...((flavour.excludeOn ?? {})[difficulty] ?? [])]);
-  const out = { n, groups: [], boss: null, hpScale: hpScale(n, difficulty), freeplay: n > d.rounds };
+  // a map can be tougher than the curve (Lantern Harbor's crossing doubles every tower's reach)
+  const out = { n, groups: [], boss: null, hpScale: hpScale(n, difficulty) * (map.toughness ?? 1), freeplay: n > d.rounds };
   let lines;
   let density = 1;
   if (n === d.rounds) {

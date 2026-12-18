@@ -86,7 +86,8 @@ export class CameraRig {
     for (let i = 0; i < 26; i++) {
       const mid = (lo + hi) / 2;
       const e = extents(mid);
-      if (e.x1 - e.x0 <= fx1 - fx0 && e.y1 - e.y0 <= fy1 - fy0) hi = mid; else lo = mid;
+      // a hair of margin, so the centring below (which is approximate in perspective) can't push a corner out
+      if (e.x1 - e.x0 <= (fx1 - fx0) * 0.985 && e.y1 - e.y0 <= (fy1 - fy0) * 0.985) hi = mid; else lo = mid;
     }
     let dist = hi;
     // centre it in the free rectangle: move the target across the view

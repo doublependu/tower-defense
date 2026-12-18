@@ -312,7 +312,8 @@ export class Battle {
   spawnBoss(kind, path, hpScale) {
     const def = BOSSES[kind];
     const b = this.spawnBalloon('puff', path, 0, 1, 0);
-    const hp = Math.round(def.hp * this.diff.boss * Math.max(1, hpScale / this.diff.hp));
+    // the boss's HP is its own (the difficulty's `boss` scale), apart from the round's toughness, so the two can be tuned apart
+    const hp = Math.round(def.hp * this.diff.boss);
     Object.assign(b, {
       type: 'boss', def: { ...def, bounty: 300 + 100 * this.map.index, leak: 1e9 }, hp, maxHp: hp, speed: def.speed * this.diff.speed, r: def.r,
       fly: def.fly, giant: true, mist: false
@@ -383,7 +384,8 @@ export class Battle {
   leak(b) {
     b.alive = false;
     if (b.def.part) return;
-    const lost = b.boss ? this.lives : Math.ceil(b.def.leak * (b.giant ? b.hp / b.maxHp * 0.5 + 0.5 : 1));
+    // a giant that's nearly popped costs less: 30% of its leak, plus the rest by the HP it has left
+    const lost = b.boss ? this.lives : Math.ceil(b.def.leak * (b.giant ? 0.3 + 0.7 * (b.hp / b.maxHp) : 1));
     this.lives -= lost;
     this.roundLeaks = (this.roundLeaks ?? 0) + lost;
     this.stats.leaked += lost;
@@ -401,11 +403,10 @@ export class Battle {
     if (b.giant && s?.giantMult) a *= s.giantMult;
     if (b.boss && src?.bossBuff) a *= 1 + src.bossBuff;
     if (b.boss?.shell > 0) {
-      if (dtype === 'blast' || dtype === 'fire' || dtype === 'shock') {
-        b.boss.shell -= a;
-        b.hit = this.time;
-        if (b.boss.shell <= 0) { b.boss.shell = 0; this.emit({ e: 'shell', x: b.x, y: b.y, z: b.z }); }
-      }
+      // Blast, Fire and Shock crack the shell; anything else only chips it (35%)
+      b.boss.shell -= dtype === 'blast' || dtype === 'fire' || dtype === 'shock' || dtype === 'pure' ? a : a * 0.35;
+      b.hit = this.time;
+      if (b.boss.shell <= 0) { b.boss.shell = 0; this.emit({ e: 'shell', x: b.x, y: b.y, z: b.z }); }
       return 0;
     }
     if (b.foil && !b.stripped && dtype === 'sharp') a = Math.min(a, 1);
@@ -493,7 +494,7 @@ export class Battle {
         ring('zip', 8 + 2 * k);
         break;
       case 'snowglobe': {
-        B.shell = Math.round(B.shellMax * 0.6);
+        B.shell = Math.round(B.shellMax * 0.2);
         let near = null, nd = Infinity;
         for (const t of this.towers) { const d = (t.x - b.x) ** 2 + (t.z - b.z) ** 2; if (d < nd) { nd = d; near = t; } }
         if (near) { near.disabledUntil = this.time + 3; this.emit({ e: 'frozen', id: near.id, x: near.x, y: near.y, z: near.z }); }
@@ -726,6 +727,7 @@ export class Battle {
     let dps = s.dmg;
     if (s.ramp) dps = s.dmg + (s.ramp - s.dmg) * Math.min(1, tw.beamTime / s.rampTime);
     dps *= s.rateMul;
+    b.beamed = this.time; // (for the view: a held beam doesn't flash)
     this.damage(b, dps * DT, s.dtype, tw);
     if (s.burn) this.ignite(b, s.burn.dps, s.burn.dur, tw);
     if (s.flare) {
@@ -902,10 +904,10 @@ export class Battle {
   bossStep(b) {
     const B = b.boss;
     if (B.kind === 'cinder' && this.time >= B.emberAt) {
-      B.emberAt = this.time + 5;
+      B.emberAt = this.time + 7;
       const hit = [];
       for (const t of this.towers) {
-        if ((t.x - b.x) ** 2 + (t.z - b.z) ** 2 <= 25) { t.disabledUntil = this.time + 3; hit.push(t.id); }
+        if ((t.x - b.x) ** 2 + (t.z - b.z) ** 2 <= 16) { t.disabledUntil = this.time + 2; hit.push(t.id); }
       }
       this.emit({ e: 'embers', x: b.x, y: b.y, z: b.z, towers: hit });
     }
@@ -1033,7 +1035,7 @@ export class Battle {
     if (!snap || snap.v !== SNAPSHOT_VERSION || snap.map !== map.id) return null;
     try {
       const b = new Battle({ map, difficulty: snap.difficulty, hero: snap.heroId, seed: snap.seed, unlocked: snap.unlocked, ...opts });
-      b.rng.s = snap.rng >>> 0;
+      b.rng.s = snap.rng | 0;
       b.tick = snap.tick;
       b.time = b.tick * DT;
       b.cash = snap.cash;

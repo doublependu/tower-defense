@@ -1,6 +1,6 @@
 // Seeded randomness (mulberry32, as in board's rng.js), with its state in the open so a battle's snapshot can carry it.
 export class Rng {
-  constructor(seed = 1) { this.s = seed >>> 0; }
+  constructor(seed = 1) { this.s = seed | 0; } // kept as a signed 32-bit int, as next() leaves it
   /** A number in [0, 1) */
   next() {
     this.s = (this.s + 0x6d2b79f5) | 0;

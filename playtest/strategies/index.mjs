@@ -86,10 +86,11 @@ export const STRATEGIES = {
       }
       // otherwise: a new tower until there are a few, then upgrades, cheapest first
       const pool = o.unlocked.filter((k) => k !== 'mill' && k !== 'lantern');
-      if (o.towers.length < 3 + Math.floor(o.round / 3)) {
+      // (a casual player likes more towers over upgrades, and puts them down near enough the path, not on the best spot)
+      if (o.towers.length < 3 + Math.floor(o.round / 2)) {
         const kind = pool[Math.floor(rng() * Math.min(pool.length, 4))];
         const c = price(o, TOWERS[kind].cost);
-        if (o.cash >= c) { const sp = game.spots(kind)[Math.floor(rng() * 3)]; if (sp) { game.act({ t: 'place', kind, x: sp.x, z: sp.z }); return true; } }
+        if (o.cash >= c) { const sp = game.spots(kind)[Math.floor(rng() * 8)]; if (sp) { game.act({ t: 'place', kind, x: sp.x, z: sp.z }); return true; } }
         return false;
       }
       let best = null;
@@ -120,10 +121,22 @@ export const STRATEGIES = {
       const c = price(o, TOWERS[kind].cost);
       if (o.cash < c) return false;
       const spots = game.spots(kind);
-      // the pinwheel wants bends (cover), the rest the most path, preferring the second half for ranged towers early
-      const sp = spots[0];
+      // the most path, but a third of the damage towers as a backstop on the last stretch (what a boss reaches with HP left)
+      m.late ??= 0;
+      const dmg = o.towers.filter((t) => t.kind !== 'mill' && t.kind !== 'lantern').length;
+      // and spread out: a spot near towers already there covers path they already cover
+      const spread = (s) => {
+        let near = Infinity;
+        for (const t of o.towers) if (t.kind !== 'mill' && t.kind !== 'lantern') near = Math.min(near, Math.hypot(t.x - s.x, t.z - s.z));
+        return s.cover * (0.45 + 0.55 * Math.min(1, near / 10));
+      };
+      const ranked = kind === 'mill' || kind === 'lantern' ? spots : spots.slice().sort((a, b) => spread(b) - spread(a));
+      let sp = ranked[0];
+      if (dmg >= 4 && m.late < Math.floor(dmg / 3) && kind !== 'mill' && kind !== 'lantern') sp = ranked.find((s) => s.prog > 0.62) ?? sp;
       if (!sp) return false;
-      return game.act({ t: 'place', kind, x: sp.x, z: sp.z }).ok;
+      const ok = game.act({ t: 'place', kind, x: sp.x, z: sp.z }).ok;
+      if (ok && sp.prog > 0.62) m.late++;
+      return ok;
     };
     const up = (t, pref) => {
       m.branch[t.id] ??= pref ?? (t.kind === 'quill' ? (sighted ? 'a' : 'b') : t.kind === 'mill' ? 'a' : t.kind === 'harpoon' ? 'a' : rng() < 0.5 ? 'a' : 'b');
@@ -144,18 +157,38 @@ export const STRATEGIES = {
       }
       // 2. an early mill
       if (can('mill') && o.round <= 6 && count('mill') < 1 + Math.floor(o.round / 4) && o.round >= 2) { if (place('mill')) return true; else return false; }
-      // 3. damage: towers until there are enough for the round, then upgrades
+      // 3. damage: towers until there are enough for the round, then upgrades; from round 10 the best towers go up to levels 4–5 first,
+      //    saving for them when they're within a round's income
       const dmgKinds = (main ? [main] : o.unlocked.filter((k) => k !== 'mill' && k !== 'lantern'));
-      const want = 3 + Math.floor(o.round / 2.5);
+      const want = Math.min(12, 3 + Math.floor(o.round / 3));
+      if (o.round >= 10) {
+        const top = o.towers.filter((t) => t.kind !== 'mill' && t.kind !== 'lantern' && t.level === 3).sort((a, b) => b.pops - a.pops).slice(0, 2);
+        for (const t of top) {
+          if (up(t)) return true;
+          const u = upgradeCost(o, t, m.branch[t.id]);
+          if (u && u.cost <= o.cash + 120 + 8 * o.round) return false; // save for it
+        }
+      }
       const damageTowers = o.towers.filter((t) => t.kind !== 'mill' && t.kind !== 'lantern');
       if (damageTowers.length < want) {
-        // a mix: the strongest unlocked kinds
-        const order = main ? [main] : ['catapult', 'quill', 'tesla', 'hive', 'pinwheel', 'harpoon', 'sun', 'frost'].filter((k) => dmgKinds.includes(k));
-        const kind = order.sort((a, b) => count(a) - count(b))[0];
+        // try each kind once, then more of whichever has popped the most for what it cost (what a player learns by watching)
+        const order = main ? [main] : ['quill', 'pinwheel', 'catapult', 'hive', 'tesla', 'harpoon', 'sun', 'frost'].filter((k) => dmgKinds.includes(k));
+        const value = (k) => {
+          const ts = o.towers.filter((t) => t.kind === k);
+          if (!ts.length) return Infinity;
+          return ts.reduce((s, t) => s + (t.pops || 0), 0) / ts.reduce((s, t) => s + t.spent, 0) / (1 + 0.15 * ts.length);
+        };
+        const kind = order.slice().sort((a, b) => value(b) - value(a))[0];
         if (kind) return place(kind);
       }
-      // upgrade the most useful tower: mills first early, then the one that has popped the most
-      const ranked = o.towers.slice().sort((a, b) => (b.kind === 'mill' && o.round < 15 ? 1e6 : b.pops) - (a.kind === 'mill' && o.round < 15 ? 1e6 : a.pops));
+      // upgrade the most useful tower: mills first early, then the most pops for the price of the upgrade (level 5 only when rich)
+      const worth = (t) => {
+        if (t.kind === 'mill' && o.round < 15) return 1e9;
+        const u = upgradeCost(o, t, m.branch[t.id] ?? 'a');
+        if (!u || (t.level >= 4 && o.cash < u.cost + 1500)) return -1;
+        return (t.pops + 20) / u.cost;
+      };
+      const ranked = o.towers.slice().sort((a, b) => worth(b) - worth(a)).filter((t) => worth(t) >= 0);
       for (const t of ranked) if (up(t)) return true;
       if (o.towers.length < 30 && dmgKinds.length) return place(dmgKinds[Math.floor(rng() * dmgKinds.length)]);
       return false;

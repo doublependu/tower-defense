@@ -13,6 +13,7 @@ export default {
     water: '#3a9ad9', wood: '#a8794f', skyTop: '#3f8fd8', skyBottom: '#d6ecfa', fog: '#d4eaf8', sun: '#fff0d0', cliff: '#8a7b6b', under: '#6b5a4c'
   },
   water: -0.9,
+  toughness: 1.25,
   paths: [{
     pts: [
       [-37, -2, -6], [-31, -2, 0], [-20, -2], [-8, -2], [6, -2], [13, 2], [13, 9], [8, 12.5], [0, 12.5], [-6, 10],
