@@ -1,6 +1,6 @@
 // npm run perf: frame times at each graphics level, in three conditions: the machine's GPU, the CPU slowed 4× (an entry phone's CPU),
 // and drawn in software (SwiftShader, a stand-in for the weakest integrated GPUs). In each: the home island at rest, and a busy battle
-// (Cloudtop Castle with sixteen towers, the hero and round 25's crowd on the paths, at 3× speed). p95 should stay under 33 ms where a
+// (Cloudtop Castle with sixteen towers, the hero and 150 tough balloons on the paths, at 3× speed). p95 should stay under 33 ms where a
 // level is meant to run (CLAUDE.md "Spec" 2). Also what the GPU draws (calls, triangles), the pixel-ratio scale the governor settled
 // on, and the JS heap. Writes recordings/perf-<date>.json.
 //   LEVELS=low,high CONDITIONS=gpu:1,software:1 npm run perf
@@ -28,6 +28,12 @@ const summary = (gaps) => {
   return { fps: Math.round(1000 / (s.reduce((a, b) => a + b, 0) / s.length)), p50: +q(0.5).toFixed(1), p95: +q(0.95).toFixed(1), long: s.filter((x) => x > 50).length };
 };
 
+// a player who has seen every balloon and boss (no cards pause the busy battle) and done the tips
+const SEEN = {
+  v: 2, coins: 0, hero: 'nettle', heroes: ['nettle'], tipsDone: true, stars: {}, wins: {},
+  seen: { balloons: ['puff', 'zip', 'bunch', 'rubber', 'mist', 'foil', 'frost', 'patch', 'basket', 'zeppelin'], bosses: ['gasbag', 'kraken', 'snowglobe', 'cinder', 'monarch'] },
+  stats: { played: 1, wins: 0, losses: 0, pops: 0, leaked: 0, best: {} }
+};
 const server = await serveDist();
 const rows = [];
 const fmt = (x) => `p95 ${String(x.p95).padStart(5)} ms ${String(x.fps).padStart(3)} fps`;
@@ -35,7 +41,7 @@ for (const [gpu, cpu] of CONDITIONS) {
   const browser = await launchBrowser({ gpu: gpu === 'software' ? 'software' : 'auto' });
   console.log(`${gpu} ×${cpu}: ${browser.renderer}`);
   for (const level of LEVELS) {
-    const game = await openGame(browser, server.url, { profile: PROFILE, settings: { graphics: level, sound: false } });
+    const game = await openGame(browser, server.url, { profile: PROFILE, settings: { graphics: level, sound: false }, save: SEEN });
     const page = game.page;
     try {
       if (cpu > 1) await game.cdp.send('Emulation.setCPUThrottlingRate', { rate: cpu });
@@ -56,13 +62,17 @@ for (const [gpu, cpu] of CONDITIONS) {
           const r = b.cmd({ t: 'place', kind: k, x: s.x, z: s.z });
           if (r.ok) for (let u = 0; u < (i % 4) + 1; u++) b.cmd({ t: 'upgrade', id: r.id, branch: i % 2 ? 'a' : 'b' });
         }
-        b.round = 24;
+        // a crowd that lasts: 150 tough balloons of every kind spread along the paths (a round's crowd pops too fast to measure)
+        const types = ['puff', 'zip', 'rubber', 'foil', 'frost', 'patch', 'mist', 'bunch'];
+        b.lives = 1e9;
+        for (let i = 0; i < 150; i++) { const p = i % b.tracks.length; b.spawnBalloon(types[i % 8], p, (i * 0.7) % (b.tracks[p].length - 2), 40); }
         ctl.start();
         ctl.speedIdx = 2;
       });
-      await page.waitForTimeout(6000);
+      await page.waitForTimeout(4000);
       const busy = summary(await frames(page, 4000));
-      const info = await page.evaluate(() => ({ ...window.__game.frame(), balloons: window.__game.battle()?.obs.balloons, heap: Math.round((performance.memory?.usedJSHeapSize ?? 0) / 1048576), tier: window.__game.tier() }));
+      const info = await page.evaluate(() => ({ ...window.__game.frame(), balloons: window.__game.battle()?.obs.balloons, paused: window.__game.battle()?.paused, overlays: window.__game.overlays(), heap: Math.round((performance.memory?.usedJSHeapSize ?? 0) / 1048576), tier: window.__game.tier() }));
+      if (info.paused || info.overlays.length) console.log(`  (the battle was paused or covered: ${info.overlays.join(', ')})`);
       rows.push({ gpu, cpu, level, renderer: browser.renderer, home, busy, info, errors: game.errors.slice(0, 3) });
       const verdict = busy.p95 > 33 ? '  over 33 ms' : '';
       console.log(`  ${level.padEnd(6)} home ${fmt(home)} | battle ${fmt(busy)} (${info.balloons} balloons, ${info.calls} calls, ${Math.round(info.tris / 1000)}k tris, scale ${info.scale?.toFixed?.(2)}, heap ${info.heap} MB)${verdict}${game.errors.length ? `  errors: ${game.errors[0]}` : ''}`);

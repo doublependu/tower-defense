@@ -27,8 +27,12 @@ npm test                 # the rules, content and camera (node --test)
 npm run build            # dist/ (the site) and dist/pop-isles.html (the whole game in one file), with the size budget checked
 npm run sim -- casual meadow easy --seeds 5   # one strategy on one map, in Node
 npm run balance          # the balance targets of ai/plan_0.md, many battles in Node (about a minute)
+npm run economy          # a whole campaign from a new profile: when each star, tower and hero arrives
+npm run stress           # Freeplay to round 60 on every map: nothing breaks, sim step time, replays match
 npm run play -- --map meadow --difficulty easy --profile phone --video   # a battle in Chrome, played like a person
 npm run viewports -- --shots   # every screen at every screen size, and a phone turned mid-battle
+npm run look             # screenshots of the home, the Hero Hall and every map at each graphics level
+npm run reel             # a short video of a battle played at a person's pace
 npm run loadtime         # time to interactive, cold, on a laptop, a mid phone and a slow phone
 npm run perf             # frame times at each graphics level on the GPU, a slow CPU and SwiftShader
 ```

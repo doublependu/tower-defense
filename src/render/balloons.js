@@ -6,6 +6,7 @@ import { Group, Mesh, InstancedMesh, Matrix4, Quaternion, Vector3, Euler, Color,
 import { Builder, balloonProfile } from './kit.js';
 import { balloonMaterial, toonVC, outlineMaterial, glow } from './materials.js';
 import { BOSSES } from '../content/bosses.js';
+import { showInstances } from './instances.js';
 
 const m4 = new Matrix4(), q = new Quaternion(), e = new Euler(), pos = new Vector3(), scl = new Vector3();
 const col = new Color(), white = new Color('#ffffff'), cold = new Color('#bfeaff'), hot = new Color('#ff8a2a'), dark = new Color('#1c2440');
@@ -124,11 +125,7 @@ export class BalloonView {
       this.meshes[key].setColorAt(n[key], col);
       n[key]++;
     }
-    for (const [k, mesh] of Object.entries(this.meshes)) {
-      mesh.count = n[k];
-      mesh.instanceMatrix.needsUpdate = true;
-      if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true;
-    }
+    for (const [k, mesh] of Object.entries(this.meshes)) showInstances(mesh, n[k]);
     for (const [id, view] of this.bosses) if (!seenBoss.has(id)) { this.group.remove(view.group); this.bosses.delete(id); }
   }
 

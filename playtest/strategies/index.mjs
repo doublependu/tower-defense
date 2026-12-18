@@ -157,9 +157,19 @@ export const STRATEGIES = {
       }
       // 2. an early mill
       if (can('mill') && o.round <= 6 && count('mill') < 1 + Math.floor(o.round / 4) && o.round >= 2) { if (place('mill')) return true; else return false; }
+      // 2b. the boss: the Snowglobe's shell needs Blast, Fire or Shock, so in the last rounds before it, a quarter of the damage towers
+      //     are those, upgraded
+      const crackers = NON_SHARP.filter((k) => can(k));
+      if (!main && crackers.length && o.mapBoss === 'snowglobe' && o.round >= o.rounds - 5) {
+        const have = o.towers.filter((t) => NON_SHARP.includes(t.kind));
+        const all = o.towers.filter((t) => t.kind !== 'mill' && t.kind !== 'lantern').length;
+        if (have.length < Math.max(2, Math.ceil(all / 4))) return place(crackers[crackers.length - 1]);
+        for (const t of have.sort((a, b) => a.level - b.level)) if (t.level < 3 && up(t)) return true;
+      }
       // 3. damage: towers until there are enough for the round, then upgrades; from round 10 the best towers go up to levels 4–5 first,
-      //    saving for them when they're within a round's income
-      const dmgKinds = (main ? [main] : o.unlocked.filter((k) => k !== 'mill' && k !== 'lantern'));
+      //    saving for them when they're within a round's income. The Frost Fan is support (it slows; one is enough), not damage.
+      const dmgKinds = (main ? [main] : o.unlocked.filter((k) => k !== 'mill' && k !== 'lantern' && k !== 'frost'));
+      if (!main && can('frost') && count('frost') < 1 && o.round >= 8 && place('frost')) return true;
       const want = Math.min(12, 3 + Math.floor(o.round / 3));
       if (o.round >= 10) {
         const top = o.towers.filter((t) => t.kind !== 'mill' && t.kind !== 'lantern' && t.level === 3).sort((a, b) => b.pops - a.pops).slice(0, 2);
@@ -172,7 +182,7 @@ export const STRATEGIES = {
       const damageTowers = o.towers.filter((t) => t.kind !== 'mill' && t.kind !== 'lantern');
       if (damageTowers.length < want) {
         // try each kind once, then more of whichever has popped the most for what it cost (what a player learns by watching)
-        const order = main ? [main] : ['quill', 'pinwheel', 'catapult', 'hive', 'tesla', 'harpoon', 'sun', 'frost'].filter((k) => dmgKinds.includes(k));
+        const order = main ? [main] : ['quill', 'pinwheel', 'catapult', 'hive', 'tesla', 'harpoon', 'sun'].filter((k) => dmgKinds.includes(k));
         const value = (k) => {
           const ts = o.towers.filter((t) => t.kind === k);
           if (!ts.length) return Infinity;

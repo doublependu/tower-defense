@@ -59,7 +59,8 @@ export class BattleView {
   resize(w, h) { this.rig.setViewport(w, h, this.insets ?? this.rig.insets); this.onResize?.(w, h); }
   setInsets(ins) { this.insets = ins; this.rig.setViewport(this.stage.width, this.stage.height, ins); }
   setTier(t) { this.tier = t; this.lights.setTier(t); }
-  idle() { return this.battle.phase === 'build' && this.rig.settled && !this.ghost; }
+  // at rest: the build phase with nothing moving, or paused under a card or the pause menu (the stage then draws at its idle rate)
+  idle() { return (this.paused || this.battle.phase === 'build') && this.rig.settled && !this.ghost; }
   update(dt, t) { this.onFrame?.(dt, t); }
 
   // ---------------------------------------------------------------- per frame

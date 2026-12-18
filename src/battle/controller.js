@@ -47,6 +47,7 @@ export class BattleController {
     this.tips = !profile.tipsDone && !resume ? { step: 0 } : null;
     // the 3D, the HUD, the input
     this.view = new BattleView(app.stage, worldOf(map), battle);
+    Object.defineProperty(this.view, 'paused', { get: () => this.paused }); // the view rests while the battle is paused
     this.view.fx.setReduced(this.settings.effects === 'reduced' || this.settings.reducedMotion);
     this.view.onFrame = (dt, t) => this.frame(dt, t);
     this.hud = new Hud(this.ui.root, { battle, settings: this.settings, actions: this.actions() });

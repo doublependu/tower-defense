@@ -83,7 +83,7 @@ export function roundOf(map, n, difficulty) {
   const d = DIFFICULTIES[difficulty];
   const flavour = map.flavour ?? {};
   const exclude = new Set([...(flavour.exclude ?? []), ...((flavour.excludeOn ?? {})[difficulty] ?? [])]);
-  // a map can be tougher than the curve (Lantern Harbor's crossing doubles every tower's reach)
+  // a map can be tougher than the curve (Lantern Harbor's path crosses itself, so a tower by the crossing covers it twice)
   const out = { n, groups: [], boss: null, hpScale: hpScale(n, difficulty) * (map.toughness ?? 1), freeplay: n > d.rounds };
   let lines;
   let density = 1;

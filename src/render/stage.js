@@ -3,7 +3,7 @@
 // battle, each with its own scene, camera and update(dt).
 import { WebGLRenderer, PCFSoftShadowMap, PCFShadowMap, SRGBColorSpace, ACESFilmicToneMapping, Vector3 } from 'three';
 import { Governor, TIERS } from './quality.js';
-import { globalUniforms, outlineUniforms } from './materials.js';
+import { globalUniforms, outlineUniforms, setVertexLit } from './materials.js';
 
 const v = new Vector3();
 
@@ -13,6 +13,8 @@ export class Stage {
     this.info = info;
     this.tierName = tierName;
     this.tier = TIERS[tierName];
+    setVertexLit(!!this.tier.vertexLit);
+    document.body.dataset.tier = tierName; // CSS leaves out what's costly on Low (backdrop blur)
     this.makeRenderer();
     this.world = null;
     this.time = 0;
@@ -82,6 +84,8 @@ export class Stage {
     if (!TIERS[name] || name === this.tierName) return;
     this.tierName = name;
     this.tier = TIERS[name];
+    setVertexLit(!!this.tier.vertexLit);
+    document.body.dataset.tier = name;
     this.renderer.shadowMap.enabled = !!this.tier.shadows;
     this.renderer.shadowMap.type = name === 'high' ? PCFSoftShadowMap : PCFShadowMap;
     this.governor.setLimits(this.tier.pixelRatioMin / this.tier.pixelRatioMax);

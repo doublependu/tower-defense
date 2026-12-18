@@ -8,6 +8,7 @@ import {
 } from 'three';
 import { Builder } from './kit.js';
 import { toonVC } from './materials.js';
+import { showInstances } from './instances.js';
 
 const m4 = new Matrix4(), q = new Quaternion(), e = new Euler(), pos = new Vector3(), scl = new Vector3(), col = new Color();
 const UP = new Vector3(0, 1, 0), dir = new Vector3();
@@ -102,7 +103,7 @@ export class FxView {
       m4.compose(pos.set(x, y, z), q, scl.setScalar(k === 'gust' ? 1 + Math.sin(p.id) * 0.2 : 1));
       mesh.setMatrixAt(n[k]++, m4);
     }
-    for (const k in this.proj) { this.proj[k].count = n[k]; this.proj[k].instanceMatrix.needsUpdate = true; }
+    for (const k in this.proj) showInstances(this.proj[k], n[k]);
   }
 
   // ---------------------------------------------------------------- particles
@@ -140,9 +141,7 @@ export class FxView {
       alive.push(p);
     }
     this.parts = alive;
-    this.pmesh.count = n;
-    this.pmesh.instanceMatrix.needsUpdate = true;
-    if (this.pmesh.instanceColor) this.pmesh.instanceColor.needsUpdate = true;
+    showInstances(this.pmesh, n);
   }
 
   // ---------------------------------------------------------------- rings, arcs, beams, patches, cones

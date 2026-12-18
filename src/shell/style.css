@@ -157,3 +157,7 @@
 .fail { max-width: 460px; text-align: center; padding: 20px; }
 /* the home menu steps aside while a side panel (the Hero Hall) is open */
 #overlay-root:has(.overlay.side) .home-menu, #overlay-root:has(.overlay.side) .home-top .wallet { visibility: hidden; }
+
+/* Low: no backdrop blur. Blurring what's behind a panel is redone every frame the island moves, and on a weak GPU a full-screen blur
+   (a card or the pause menu over a battle) costs more than drawing the island */
+body[data-tier="low"] .overlay, body[data-tier="low"] .home-menu, body[data-tier="low"] #hud * { backdrop-filter: none !important; }

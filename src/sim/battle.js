@@ -998,6 +998,7 @@ export class Battle {
     return {
       map: this.map.id, difficulty: this.difficulty, round: this.round, rounds: this.rounds, phase: this.phase, cash: this.cash,
       lives: this.lives, time: this.time, unlocked: this.unlocked, freeplay: this.freeplay,
+      mapBoss: this.map.boss, // told at the start of the battle
       towers: this.towers.map((t) => ({ id: t.id, kind: t.kind, x: t.x, z: t.z, y: t.y, level: t.level, branch: t.branch, mode: t.mode, spent: t.spent, pops: t.pops })),
       hero: this.hero ? { x: this.hero.x, z: this.hero.z, level: this.hero.level, xp: this.hero.xp, ready: this.hero.abilityReady.map((r) => Math.max(0, r - this.time)), moving: !!this.hero.moving } : null,
       heroId: this.heroId,
@@ -1082,7 +1083,8 @@ export class Battle {
    */
   spots(kind, { range = null, top = 40 } = {}) {
     const def = kind === 'hero' ? null : TOWERS[kind];
-    const r = range ?? (def ? statsOf(kind, 1).range : heroStats(this.heroId, 1).range) ?? 6;
+    // a tower with no reach of its own (the Coin Mill, the Lantern's aura) still wants to be near the path: scored as if it reached 6
+    const r = range ?? ((def ? statsOf(kind, 1).range : heroStats(this.heroId, 1).range) || 6);
     const key = `${kind}:${r}`;
     this.spotCache ??= new Map();
     let list = this.spotCache.get(key);

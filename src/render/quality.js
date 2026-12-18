@@ -5,7 +5,8 @@ export const TIER_NAMES = ['low', 'medium', 'high'];
 export const TIERS = {
   low: {
     name: 'low', pixelRatioMax: 1.0, pixelRatioMin: 0.6, msaa: false, shadows: false, shadowMapSize: 0, post: false, outlines: false,
-    segments: 10, particles: 0.3, trees: 0.45, props: 0.6, water: 'flat', grass: 0, clouds: 8, fpsIdle: 30, maxParticles: 900
+    segments: 10, particles: 0.3, trees: 0.45, props: 0.6, water: 'flat', grass: 0, clouds: 8, fpsIdle: 30, maxParticles: 900,
+    vertexLit: true
   },
   medium: {
     name: 'medium', pixelRatioMax: 1.5, pixelRatioMin: 0.75, msaa: true, shadows: true, shadowMapSize: 1024, post: false, outlines: true,
