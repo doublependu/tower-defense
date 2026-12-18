@@ -1,0 +1,16 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  // A static site: a Worker with static assets and no script of its own.
+  "name": "tower-defense",
+  "compatibility_date": "2026-12-01",
+  // No per-version preview URLs.
+  "preview_urls": false,
+  // Served only at its Custom Domain on maize.live, as card and board are (ai/plan_0.md, Decision 2). For workers.dev instead,
+  // set "workers_dev": true and remove "routes".
+  "workers_dev": false,
+  "routes": [{ "pattern": "td0.maize.live", "custom_domain": true }],
+  "assets": {
+    "directory": "./dist",
+    "not_found_handling": "none"
+  }
+}

@@ -147,3 +147,9 @@ vite.config.ts.timestamp-*
 
 # Turbo Repo
 .turbo
+
+# Pop Isles: playtest recordings, wrangler's state, test output and the single build's scratch folder
+recordings/
+.wrangler/
+test-results/
+dist-single/

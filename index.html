@@ -1,0 +1,101 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
+    <meta name="description" content="Pop Isles: a 3D tower defense on floating sky islands. Build and upgrade towers, bring a hero, and pop the balloon swarm before it reaches the Lighthouse. Free, in your browser." />
+    <meta name="theme-color" content="#2a4f86" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+    <link rel="icon" href="./favicon.svg" type="image/svg+xml" />
+    <title>%TITLE%</title>
+    <style>
+      :root {
+        --bg: #1f3561; --panel: rgba(20, 32, 60, 0.88); --panel-solid: #1c2c52; --line: rgba(255, 255, 255, 0.16);
+        --text: #fbf6ec; --muted: #c4d0e6; --gold: #ffd166; --gold-2: #f4a338; --danger: #ff6b6b; --ok: #7ee2a8; --accent: #ff7aa8;
+        --safe-t: env(safe-area-inset-top, 0px); --safe-r: env(safe-area-inset-right, 0px);
+        --safe-b: env(safe-area-inset-bottom, 0px); --safe-l: env(safe-area-inset-left, 0px);
+        --radius: 14px;
+        font-family: ui-rounded, "SF Pro Rounded", "Segoe UI", system-ui, -apple-system, Roboto, Ubuntu, sans-serif;
+        color-scheme: dark;
+      }
+      * { box-sizing: border-box; }
+      html, body { margin: 0; height: 100%; overflow: hidden; background: var(--bg); color: var(--text); overscroll-behavior: none;
+        -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; -webkit-tap-highlight-color: transparent;
+        touch-action: none; -webkit-text-size-adjust: 100%; }
+      #app { position: fixed; inset: 0; width: 100%; height: 100dvh; overflow: hidden;
+        background: linear-gradient(#5fa8e8 0%, #a9d6f2 55%, #ffe3bf 100%); }
+      #gl { position: absolute; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; outline: none; }
+      button { font: inherit; color: inherit; touch-action: manipulation; cursor: pointer; }
+      a { color: var(--gold); }
+      [hidden] { display: none !important; }
+      #loading { position: absolute; inset: 0; display: grid; place-items: center; z-index: 50;
+        background: radial-gradient(130% 90% at 50% 105%, #ffe0b0 0%, #9fd0f0 45%, #4a86c8 78%, #2a4f86 100%); transition: opacity .5s ease; }
+      #loading.fade { opacity: 0; pointer-events: none; }
+      .load-box { text-align: center; padding: 24px; width: min(460px, 88vw); }
+      .title { font-weight: 800; letter-spacing: .01em; font-size: clamp(40px, 10vw, 68px); line-height: 1; margin: 0 0 8px;
+        color: #fff; text-shadow: 0 4px 0 #2a4f86, 0 10px 28px rgba(0,0,0,.3); }
+      .subtitle { color: #f4f8ff; margin: 0 0 26px; font-size: 16px; text-shadow: 0 1px 2px rgba(0,0,0,.35); }
+      .bar { height: 10px; border-radius: 10px; background: rgba(20,40,80,.35); overflow: hidden; box-shadow: inset 0 1px 2px rgba(0,0,0,.35); }
+      .bar > i { display: block; height: 100%; width: 4%; border-radius: 10px; background: linear-gradient(90deg, var(--gold-2), var(--gold));
+        transition: width .25s ease; }
+      #load-status { margin-top: 10px; font-size: 14px; color: #f4f8ff; min-height: 1.2em; text-shadow: 0 1px 2px rgba(0,0,0,.35); }
+      .balloons { position: relative; height: 72px; margin: 0 auto 10px; width: 160px; }
+      .balloons i { position: absolute; bottom: 8px; width: 34px; height: 42px; border-radius: 50% 50% 48% 48% / 56% 56% 44% 44%;
+        background: radial-gradient(circle at 34% 28%, rgba(255,255,255,.85) 0 7%, transparent 18%), var(--c);
+        box-shadow: inset -5px -6px 0 rgba(0,0,0,.14); animation: float 2.4s ease-in-out infinite; animation-delay: var(--d); }
+      .balloons i::after { content: ""; position: absolute; left: 50%; top: 100%; width: 1px; height: 22px; background: rgba(40,60,90,.55); }
+      @keyframes float { 0%,100% { transform: translateY(0) rotate(-4deg) } 50% { transform: translateY(-14px) rotate(4deg) } }
+      .links { display: flex; flex-wrap: wrap; gap: 6px 16px; justify-content: center; margin-top: 18px; font-size: 14px; }
+      .links a { color: #fff; text-decoration: none; padding: 6px 2px; font-weight: 600; text-shadow: 0 1px 2px rgba(0,0,0,.4); }
+      .links a:hover { text-decoration: underline; }
+      .github-corner { position: absolute; top: 0; right: 0; z-index: 60; }
+      .github-corner svg { fill: #2a4f86; color: #fff; width: 84px; height: 84px; }
+      .github-corner:hover .octo-arm { animation: octocat-wave 560ms ease-in-out; }
+      @keyframes octocat-wave { 0%,100% { transform: rotate(0) } 20%,60% { transform: rotate(-25deg) } 40%,80% { transform: rotate(10deg) } }
+      @media (max-width: 500px) { .github-corner svg { width: 70px; height: 70px; } }
+      #version { position: absolute; left: calc(6px + var(--safe-l)); bottom: calc(4px + var(--safe-b)); z-index: 70;
+        font: 11px/1 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; color: rgba(255,255,255,.75); pointer-events: none;
+        text-shadow: 0 1px 2px rgba(0,0,0,.7); }
+      .fail { max-width: 460px; text-align: center; padding: 20px; }
+    </style>
+  </head>
+  <body>
+    <div id="app">
+      <canvas id="gl" tabindex="0" aria-label="%TITLE%"></canvas>
+      <div id="ui"></div>
+      <div id="version">v.%APP_VERSION%</div>
+      <div id="loading" aria-busy="true">
+        <a href="%REPO_URL%" class="github-corner" aria-label="Fork me on GitHub" title="Fork me on GitHub" target="_blank" rel="noopener"><svg viewBox="0 0 250 250" aria-hidden="true"><path d="M0,0 L115,115 L130,115 L142,142 L250,250 L250,0 Z"></path><path d="M128.3,109.0 C113.8,99.7 119.0,89.6 119.0,89.6 C122.0,82.7 120.5,78.6 120.5,78.6 C119.2,72.0 123.4,76.3 123.4,76.3 C127.3,80.9 125.5,87.3 125.5,87.3 C122.9,97.6 130.6,101.9 134.4,103.2" fill="currentColor" style="transform-origin: 130px 106px;" class="octo-arm"></path><path d="M115.0,115.0 C114.9,115.1 118.7,116.5 119.8,115.4 L133.7,101.6 C136.9,99.2 139.9,98.4 142.2,98.6 C133.8,88.0 127.5,74.4 143.8,58.0 C148.5,53.4 154.0,51.2 159.7,51.0 C160.3,49.4 163.2,43.6 171.4,40.1 C171.4,40.1 176.1,42.5 178.8,56.2 C183.1,58.6 187.2,61.8 190.9,65.4 C194.5,69.0 197.7,73.2 200.1,77.6 C213.8,80.2 216.3,84.9 216.3,84.9 C212.7,93.1 206.9,96.0 205.4,96.6 C205.1,102.4 203.0,107.8 198.3,112.5 C181.9,128.9 168.3,122.5 157.7,114.1 C157.9,116.9 156.7,120.9 152.7,124.9 L141.0,136.5 C139.8,137.7 141.6,141.9 141.8,141.8 Z" fill="currentColor" class="octo-body"></path></svg></a>
+        <div class="load-box">
+          <div class="balloons" aria-hidden="true">
+            <i style="--c:#ff6f91;--d:0s;left:10px"></i><i style="--c:#ffd166;--d:-.6s;left:62px;bottom:18px"></i><i style="--c:#5fc7ff;--d:-1.2s;left:114px"></i>
+          </div>
+          <h1 class="title">%TITLE%</h1>
+          <p class="subtitle">%TAGLINE%</p>
+          <div class="bar" role="progressbar" aria-label="Loading"><i id="load-bar"></i></div>
+          <div id="load-status">Loading…</div>
+          <nav class="links">
+            <a href="%REPO_URL%" target="_blank" rel="noopener">Fork me on GitHub</a>
+            <a href="https://maize.live" target="_blank" rel="noopener">More games on Maize.Live</a>
+            <a href="./%SINGLE_NAME%" download data-download>Download to play offline</a>
+          </nav>
+        </div>
+      </div>
+      <noscript><div class="fail">%TITLE% needs JavaScript and WebGL to run.</div></noscript>
+    </div>
+    <script>
+      // Block the browser zoom gestures a player could get stuck in (iOS ignores user-scalable=no); a pinch zooms the game's camera
+      (function () {
+        var o = { passive: false };
+        ['gesturestart', 'gesturechange', 'gestureend'].forEach(function (t) { document.addEventListener(t, function (e) { e.preventDefault(); }, o); });
+        document.addEventListener('touchmove', function (e) { if (e.touches.length > 1) e.preventDefault(); }, o);
+        document.addEventListener('dblclick', function (e) { e.preventDefault(); }, o);
+        document.addEventListener('wheel', function (e) { if (e.ctrlKey) e.preventDefault(); }, o);
+        window.__t0 = performance.now();
+      })();
+    </script>
+    <script type="module" src="./src/main.js"></script>
+  </body>
+</html>
