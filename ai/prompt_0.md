@@ -1,7 +1,10 @@
-
-
-[Describe the game you want to make here]
-
+i want you to make a tower defense game that like balloons tower defense 6
+ where the towers you need to unlock
+ when your playing the game you upgrade the towers 
+theres a home page where you can get heros that costs you money that you get from winning a game
+there are different types of balloons that have different HP and each round it gets harder
+i also want it to have bosses at the very end of each battle 
+and i want it to be 3D
 
 
 
